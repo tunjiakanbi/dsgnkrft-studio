@@ -17,6 +17,10 @@ This is the code half of the **dsgnkrft Studio — Design System & Prototype** F
 - [lucide-react](https://lucide.dev) icons, [Inter](https://rsms.me/inter/) via `@fontsource-variable/inter`
 - [oxlint](https://oxc.rs) for linting
 
+| Mobile (Color, Placement, Preview) | Tablet |
+| --- | --- |
+| ![Three mobile screens: the editor with the Color tab open, the editor with the Placement tab's sliders, and the full-screen Mockup Preview](docs/screenshot-mobile.png) | ![Tablet editor: the tee on top with the Front/Back toggle, Artwork and Color/Placement columns below, and a Print Specs strip with Export](docs/screenshot-tablet.png) |
+
 ## Getting started
 
 ```bash
@@ -29,6 +33,7 @@ npm run lint
 
 ## Features
 
+- **Responsive layouts** matching page 04 of the Figma file: on mobile (under 768px), a bottom sheet with Color, Artwork, Placement and Specs tabs and a full-screen preview; on tablet (768–1023px), the stage on top with a two-column control panel; on desktop (1024px and up), three columns.
 - **Five fabric colorways** with a 180 ms fill transition, matching the Smart Animate in the Figma prototype.
 - **Front / Back** sides, each with its own artwork and placement.
 - **Four vector presets** (crest, arch, geometric stamp, monogram). Ink switches between light and dark to suit the fabric.
@@ -42,19 +47,23 @@ npm run lint
 
 ```
 src/
-├── index.css                      # Tailwind import + @theme Studio Tokens
-├── App.tsx                        # Three-zone workspace, state, modal
+├── index.css                      # Tailwind import + @theme Studio Tokens + slider styles
+├── App.tsx                        # Picks the layout for the current breakpoint
 ├── types/studio.ts                # GarmentColorId, PresetArtwork, PlacementState, …
 ├── data/studioPresets.ts          # Colorways, presets, print-area constants
+├── hooks/
+│   ├── useStudio.ts               # All customizer state, shared by every layout
+│   ├── useBreakpoint.ts           # mobile < 768px ≤ tablet < 1024px ≤ desktop
+│   └── useSpecRows.ts             # Print Specs rows
 ├── lib/
 │   ├── printMath.ts               # DPI + safe-area checks, print-spec JSON
 │   └── artworkInks.ts             # Ink/accent colors per fabric
 └── components/studio/
+    ├── layouts.tsx                # Desktop, Tablet and Mobile workspaces
+    ├── panels.tsx                 # Upload, presets, colors, placement, specs, export
     ├── GarmentCanvas.tsx          # Tee silhouette + 12" × 16" print zone
     ├── ArtworkGraphic.tsx         # Preset SVGs / uploaded image
-    ├── AssetRail.tsx              # Upload dropzone + preset grid
-    ├── Inspector.tsx              # Colors, placement, print specs, export
-    ├── MockupPreviewModal.tsx     # Guide-free preview dialog
+    ├── MockupPreviewModal.tsx     # Preview dialog (full-screen sheet on mobile)
     └── controls.tsx               # Button, StatusPill, RadioGroup, SliderRow
 ```
 
@@ -80,6 +89,7 @@ All 18 Figma variables in the **Studio Tokens** collection are defined in `src/i
 
 ## Accessibility (target: WCAG 2.2 AA)
 
+- The mobile control sheet uses the ARIA tabs pattern (arrow keys, Home and End), and slider thumbs grow to 22px with a 44px hit area on touch screens.
 - Swatches and the Front/Back toggle are ARIA radio groups with arrow-key, Home and End navigation.
 - Sliders have visible labels and `aria-valuetext`, for example "+12 mm".
 - The upload input stays keyboard-focusable, and errors are announced with `role="alert"`.

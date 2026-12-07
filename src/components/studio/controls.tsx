@@ -1,4 +1,4 @@
-import { useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { PrintReadiness } from '../../types/studio';
 import { statusLabel } from '../../lib/printMath';
@@ -108,7 +108,6 @@ export function RadioGroup<T extends string>({
 
 /* ---------- Inspector slider row ---------- */
 interface SliderRowProps {
-  id: string;
   label: string;
   value: number;
   min: number;
@@ -118,7 +117,9 @@ interface SliderRowProps {
   onChange: (v: number) => void;
 }
 
-export function SliderRow({ id, label, value, min, max, step = 1, format, onChange }: SliderRowProps) {
+export function SliderRow({ label, value, min, max, step = 1, format, onChange }: SliderRowProps) {
+  const id = useId();
+  const fill = `${((value - min) / (max - min)) * 100}%`;
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between">
@@ -138,7 +139,8 @@ export function SliderRow({ id, label, value, min, max, step = 1, format, onChan
         value={value}
         aria-valuetext={format(value)}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-4 w-full cursor-pointer"
+        className="studio-range"
+        style={{ '--fill': fill } as CSSProperties}
       />
     </div>
   );
