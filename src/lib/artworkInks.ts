@@ -1,4 +1,4 @@
-import type { GarmentColorway } from '../types/studio';
+import type { GarmentColorway } from '../../shared/types';
 
 /** Ink colors that keep artwork legible on light and dark fabrics. */
 export function artworkInks(colorway?: GarmentColorway) {

@@ -1,5 +1,5 @@
 import { artworkInks } from '../../lib/artworkInks';
-import type { GarmentColorway, PresetArtwork, UploadedArtwork } from '../../types/studio';
+import type { GarmentColorway, PresetArtwork, UploadedArtwork } from '../../../shared/types';
 
 interface ArtworkGraphicProps {
   preset: PresetArtwork;

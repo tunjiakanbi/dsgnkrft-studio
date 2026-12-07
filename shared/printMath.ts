@@ -1,19 +1,19 @@
-import {
-  ARTWORK_BASE_IN,
-  GARMENT,
-  PRESET_ARTWORKS,
-  PRINT_AREA_IN,
-  TARGET_DPI,
-} from '../data/studioPresets';
+import { ARTWORK_BASE_IN, TARGET_DPI } from './catalog.js';
 import type {
+  Garment,
   GarmentColorway,
+  PresetArtwork,
   PrintReadiness,
   PrintSide,
+  PrintSpec,
+  PrintSpecSide,
   SideDesign,
   UploadedArtwork,
-} from '../types/studio';
+} from './types.js';
+import { PRINT_SIDES } from './types.js';
 
 const MM_PER_IN = 25.4;
+const DEFAULT_AREA = { width: 12, height: 16 };
 
 /** Printed size of the artwork, in inches, for the current scale. */
 export function printedSizeIn(upload: UploadedArtwork | null, scale: number) {
@@ -23,19 +23,18 @@ export function printedSizeIn(upload: UploadedArtwork | null, scale: number) {
   return ratio >= 1 ? { width: box, height: box / ratio } : { width: box * ratio, height: box };
 }
 
-export function getPrintReadiness(design: SideDesign): PrintReadiness {
+export function getPrintReadiness(design: SideDesign, printArea = DEFAULT_AREA): PrintReadiness {
   const { upload, placement } = design;
   const size = printedSizeIn(upload, placement.scale);
 
   // Presets and SVG uploads are vector, so they print at full resolution at any scale.
-  const effectiveDpi =
-    !upload || upload.isVector ? TARGET_DPI : Math.floor(upload.widthPx / size.width);
+  const effectiveDpi = !upload || upload.isVector ? TARGET_DPI : Math.floor(upload.widthPx / size.width);
 
   const cx = placement.offsetX / MM_PER_IN;
   const cy = placement.offsetY / MM_PER_IN;
   const withinSafeArea =
-    Math.abs(cx) + size.width / 2 <= PRINT_AREA_IN.width / 2 + 0.001 &&
-    Math.abs(cy) + size.height / 2 <= PRINT_AREA_IN.height / 2 + 0.001;
+    Math.abs(cx) + size.width / 2 <= printArea.width / 2 + 0.001 &&
+    Math.abs(cy) + size.height / 2 <= printArea.height / 2 + 0.001;
 
   const status = !withinSafeArea ? 'outside-safe-area' : effectiveDpi < TARGET_DPI ? 'low-dpi' : 'ready';
   return { status, effectiveDpi, printWidthIn: size.width, printHeightIn: size.height, withinSafeArea };
@@ -50,19 +49,22 @@ export function statusLabel(r: PrintReadiness): string {
 export const formatMm = (mm: number) => `${mm > 0 ? '+' : mm < 0 ? '−' : ''}${Math.abs(mm)} mm`;
 const round = (n: number) => Math.round(n * 100) / 100;
 
-function sideSpec(side: PrintSide, design: SideDesign) {
-  const readiness = getPrintReadiness(design);
-  const preset = PRESET_ARTWORKS.find((p) => p.id === design.presetId);
+function sideSpec(side: PrintSide, design: SideDesign, presets: PresetArtwork[], printArea: Garment['printAreaIn']): PrintSpecSide {
+  const readiness = getPrintReadiness(design, printArea);
+  const preset = presets.find((p) => p.id === design.presetId) ?? presets[0];
+  const upload = design.upload;
   return {
     side,
-    artwork: design.upload
+    artwork: upload
       ? {
           source: 'upload',
-          fileName: design.upload.fileName,
-          mimeType: design.upload.mimeType,
-          pixels: design.upload.isVector ? null : { width: design.upload.widthPx, height: design.upload.heightPx },
+          id: upload.id,
+          fileName: upload.fileName,
+          mimeType: upload.mimeType,
+          url: upload.url,
+          pixels: upload.isVector ? null : { width: upload.widthPx, height: upload.heightPx },
         }
-      : { source: 'preset', id: preset?.id, name: preset?.name, dimensions: preset?.dimensions },
+      : { source: 'preset', id: preset.id, name: preset.name, dimensions: preset.dimensions },
     placement: {
       scalePercent: design.placement.scale,
       offsetXmm: design.placement.offsetX,
@@ -77,35 +79,32 @@ function sideSpec(side: PrintSide, design: SideDesign) {
   };
 }
 
-export function buildPrintSpec(colorway: GarmentColorway, designs: Record<PrintSide, SideDesign>) {
+export function buildPrintSpec(
+  garment: Garment,
+  colorway: GarmentColorway,
+  sides: Record<PrintSide, SideDesign>,
+  presets: PresetArtwork[],
+  now = new Date(),
+): PrintSpec {
   return {
     schema: 'dsgnkrft.print-spec/v1',
-    generatedAt: new Date().toISOString(),
+    generatedAt: now.toISOString(),
     garment: {
-      name: GARMENT.name,
-      fabric: GARMENT.fabric,
-      weightGsm: GARMENT.weightGsm,
+      id: garment.id,
+      name: garment.name,
+      fabric: garment.fabric,
+      weightGsm: garment.weightGsm,
       colorway: { id: colorway.id, name: colorway.name, hex: colorway.hex },
     },
-    method: GARMENT.method,
+    method: garment.method,
     printArea: {
-      widthIn: PRINT_AREA_IN.width,
-      heightIn: PRINT_AREA_IN.height,
+      widthIn: garment.printAreaIn.width,
+      heightIn: garment.printAreaIn.height,
       targetDpi: TARGET_DPI,
-      canvasPx: { width: PRINT_AREA_IN.width * TARGET_DPI, height: PRINT_AREA_IN.height * TARGET_DPI },
+      canvasPx: { width: garment.printAreaIn.width * TARGET_DPI, height: garment.printAreaIn.height * TARGET_DPI },
     },
-    sides: (['Front', 'Back'] as const).map((s) => sideSpec(s, designs[s])),
+    sides: PRINT_SIDES.map((s) => sideSpec(s, sides[s], presets, garment.printAreaIn)),
   };
 }
 
-export function downloadJson(data: unknown, fileName: string) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
+export const specIsPrintReady = (spec: PrintSpec) => spec.sides.every((s) => s.readiness.status === 'ready');

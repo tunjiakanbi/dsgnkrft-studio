@@ -1,5 +1,5 @@
-import { ARTWORK_BASE_IN, PRINT_AREA_IN } from '../../data/studioPresets';
-import type { GarmentColorway, PlacementState, PresetArtwork, PrintSide, UploadedArtwork } from '../../types/studio';
+import { ARTWORK_BASE_IN, PRINT_AREA_IN } from '../../../shared/catalog';
+import type { GarmentColorway, PlacementState, PresetArtwork, PrintSide, UploadedArtwork } from '../../../shared/types';
 import { ArtworkGraphic } from './ArtworkGraphic';
 
 interface GarmentCanvasProps {
@@ -53,7 +53,7 @@ export function GarmentCanvas({
       >
         <path
           d={shape.body}
-          fill={`var(--color-garment-${colorway.id})`}
+          fill={`var(--color-garment-${colorway.id}, ${colorway.hex})`}
           strokeLinejoin="round"
           className="motion-safe:transition-[fill] motion-safe:duration-[180ms] motion-safe:ease-out"
         />
