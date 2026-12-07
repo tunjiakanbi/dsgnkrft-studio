@@ -4,6 +4,10 @@ An apparel mockup customizer for the dsgnkrft print-on-demand shop. Pick a fabri
 
 ![dsgnkrft Studio workspace: a vintage-black tee with the DSGN KRFT crest inside the dashed 12 × 16 in print area, preset graphics on the left and color, placement and print-spec controls on the right](docs/screenshot.png)
 
+| Mockup Preview | Back print on Terracotta |
+| --- | --- |
+| ![Mockup Preview modal showing a Forest Olive tee with the DSGN KRFT crest, print-ready status, garment details and Export Print Spec button](docs/screenshot-preview.png) | ![Back view of a Terracotta tee with the Studio 2026 arch graphic inside the print area, inspector showing DTG upper back print specs](docs/screenshot-back-terracotta.png) |
+
 This is the code half of the **dsgnkrft Studio — Design System & Prototype** Figma file. The Figma variables, components and screens map one-to-one to the tokens and components here.
 
 ## Stack
