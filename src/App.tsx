@@ -1,5 +1,7 @@
 import { DesktopWorkspace, MobileWorkspace, TabletWorkspace } from './components/studio/layouts';
+import { DesignLibrary } from './components/studio/DesignLibrary';
 import { MockupPreviewModal } from './components/studio/MockupPreviewModal';
+import { Toasts } from './components/studio/Toasts';
 import { useBreakpoint } from './hooks/useBreakpoint';
 import { useStudio } from './hooks/useStudio';
 
@@ -15,12 +17,15 @@ export default function App() {
         open={studio.previewOpen}
         onClose={studio.closePreview}
         onExport={studio.exportSpec}
+        garment={studio.garment}
         colorway={studio.colorway}
         side={studio.side}
         design={studio.design}
         preset={studio.preset}
         readiness={studio.readiness}
       />
+      <DesignLibrary studio={studio} />
+      <Toasts studio={studio} />
     </div>
   );
 }

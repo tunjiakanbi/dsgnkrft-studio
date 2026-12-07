@@ -1,7 +1,7 @@
 import { useId, useRef, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
-import type { PrintReadiness } from '../../types/studio';
-import { statusLabel } from '../../lib/printMath';
+import type { PrintReadiness } from '../../../shared/types';
+import { statusLabel } from '../../../shared/printMath';
 
 /* ---------- Button ---------- */
 type ButtonVariant = 'primary' | 'secondary';
@@ -17,7 +17,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-semibold transition-colors ${styles} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${styles} ${className}`}
       {...props}
     />
   );

@@ -1,22 +1,41 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Eye } from 'lucide-react';
-import { GARMENT } from '../../data/studioPresets';
+import { Eye, FolderOpen } from 'lucide-react';
 import { SIDES, type Studio } from '../../hooks/useStudio';
 import { Button, RadioGroup, SectionLabel, StatusPill } from './controls';
 import { GarmentCanvas } from './GarmentCanvas';
-import { ColorPicker, ExportButton, PlacementControls, PresetPicker, SpecList, UploadDropzone } from './panels';
+import { ColorPicker, ExportButton, PlacementControls, PresetPicker, SaveButton, SpecList, UploadDropzone } from './panels';
 
 /* ---------- Shared pieces ---------- */
-function Brand({ showBadge = true }: { showBadge?: boolean }) {
+/** Brand plus the name of the design being edited and whether it has unsaved changes. */
+function Brand({ studio, showDesign = true }: { studio: Studio; showDesign?: boolean }) {
+  const name = studio.current?.name ?? 'Untitled design';
   return (
-    <div className="flex items-center gap-3">
-      <h1 className="text-base font-bold tracking-tight">dsgnkrft Studio</h1>
-      {showBadge && (
-        <span className="rounded-full bg-bg-subtle px-2.5 py-1 text-xs font-medium text-text-secondary">
-          {GARMENT.name} · {GARMENT.weightGsm} GSM
+    <div className="flex min-w-0 items-center gap-3">
+      <h1 className="shrink-0 text-base font-bold tracking-tight">dsgnkrft Studio</h1>
+      {showDesign && (
+        <span className="flex min-w-0 items-center gap-2 rounded-full bg-bg-subtle px-2.5 py-1 text-xs">
+          <span className="truncate font-medium text-text-primary">{name}</span>
+          <span className="shrink-0 text-text-secondary" aria-live="polite">
+            {studio.dirty ? '· Unsaved' : '· Saved'}
+          </span>
         </span>
       )}
     </div>
+  );
+}
+
+function LibraryButton({ studio, iconOnly = false }: { studio: Studio; iconOnly?: boolean }) {
+  return (
+    <Button
+      variant="secondary"
+      onClick={studio.openLibrary}
+      aria-haspopup="dialog"
+      aria-label={iconOnly ? 'My Designs' : undefined}
+      className={iconOnly ? 'px-2.5' : ''}
+    >
+      <FolderOpen aria-hidden="true" className="size-4" />
+      {!iconOnly && 'My Designs'}
+    </Button>
   );
 }
 
@@ -90,11 +109,15 @@ function PrintSpecsCard({ studio }: { studio: Studio }) {
 export function DesktopWorkspace({ studio }: { studio: Studio }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="relative flex h-14 items-center justify-between border-b border-border-hairline bg-bg-surface px-6">
-        <Brand />
-        <SideToggle studio={studio} className="absolute left-1/2 -translate-x-1/2" />
-        <div className="flex items-center gap-3">
-          <StatusPill readiness={studio.readiness} />
+      <header className="grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-border-hairline bg-bg-surface px-6">
+        <Brand studio={studio} />
+        <SideToggle studio={studio} />
+        <div className="flex items-center justify-end gap-2.5">
+          <span className="max-xl:hidden">
+            <StatusPill readiness={studio.readiness} />
+          </span>
+          <LibraryButton studio={studio} iconOnly />
+          <SaveButton studio={studio} compact />
           <PreviewButton studio={studio} />
         </div>
       </header>
@@ -126,10 +149,11 @@ export function DesktopWorkspace({ studio }: { studio: Studio }) {
 export function TabletWorkspace({ studio }: { studio: Studio }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex h-16 items-center justify-between border-b border-border-hairline bg-bg-surface px-6">
-        <Brand />
-        <div className="flex items-center gap-3">
-          <StatusPill readiness={studio.readiness} />
+      <header className="flex h-16 items-center justify-between gap-4 border-b border-border-hairline bg-bg-surface px-6">
+        <Brand studio={studio} />
+        <div className="flex shrink-0 items-center gap-2.5">
+          <LibraryButton studio={studio} iconOnly />
+          <SaveButton studio={studio} compact />
           <PreviewButton studio={studio} />
         </div>
       </header>
@@ -192,9 +216,12 @@ export function MobileWorkspace({ studio }: { studio: Studio }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-14 items-center justify-between border-b border-border-hairline bg-bg-surface px-4">
-        <Brand showBadge={false} />
-        <PreviewButton studio={studio} label="Preview" />
+      <header className="flex h-14 items-center justify-between gap-2 border-b border-border-hairline bg-bg-surface px-4">
+        <Brand studio={studio} showDesign={false} />
+        <div className="flex items-center gap-2">
+          <LibraryButton studio={studio} iconOnly />
+          <PreviewButton studio={studio} label="Preview" />
+        </div>
       </header>
       <div className="flex items-center justify-between px-4 py-2.5">
         <SideToggle studio={studio} />
@@ -261,7 +288,8 @@ export function MobileWorkspace({ studio }: { studio: Studio }) {
             </>
           )}
         </div>
-        <div className="px-5 pt-1">
+        <div className="grid grid-cols-[auto_1fr] gap-2 px-5 pt-1">
+          <SaveButton studio={studio} compact />
           <ExportButton studio={studio} className="w-full" />
         </div>
       </section>

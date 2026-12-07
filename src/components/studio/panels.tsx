@@ -1,38 +1,14 @@
 import { useId, useState, type DragEvent } from 'react';
-import { AlignCenterHorizontal, AlignCenterVertical, Download, Upload, X } from 'lucide-react';
-import { GARMENT, GARMENT_COLORWAYS, PLACEMENT_LIMITS, PRESET_ARTWORKS } from '../../data/studioPresets';
+import { AlignCenterHorizontal, AlignCenterVertical, Check, Download, LoaderCircle, Save, Upload, X } from 'lucide-react';
+import { PLACEMENT_LIMITS } from '../../../shared/catalog';
+import { checkFile } from '../../api/client';
 import { useSpecRows } from '../../hooks/useSpecRows';
 import type { Studio } from '../../hooks/useStudio';
-import { formatMm } from '../../lib/printMath';
-import type { UploadedArtwork } from '../../types/studio';
+import { formatMm } from '../../../shared/printMath';
 import { ArtworkGraphic } from './ArtworkGraphic';
 import { Button, RadioGroup, SectionLabel, SliderRow } from './controls';
 
 /* ---------- Upload ---------- */
-const ACCEPTED = ['image/png', 'image/svg+xml'];
-const MAX_BYTES = 50 * 1024 * 1024;
-
-function readArtwork(file: File): Promise<UploadedArtwork> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () =>
-      resolve({
-        url,
-        fileName: file.name,
-        mimeType: file.type,
-        widthPx: img.naturalWidth,
-        heightPx: img.naturalHeight,
-        isVector: file.type === 'image/svg+xml',
-      });
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('That file could not be read as an image.'));
-    };
-    img.src = url;
-  });
-}
-
 export function UploadDropzone({ studio, compact = false }: { studio: Studio; compact?: boolean }) {
   const inputId = useId();
   const hintId = useId();
@@ -40,15 +16,20 @@ export function UploadDropzone({ studio, compact = false }: { studio: Studio; co
   const [dragging, setDragging] = useState(false);
   const upload = studio.design.upload;
 
+  const [progress, setProgress] = useState<number | null>(null);
+
   const handleFile = async (file: File | undefined) => {
-    if (!file) return;
-    if (!ACCEPTED.includes(file.type)) return setError('Use a PNG or SVG file.');
-    if (file.size > MAX_BYTES) return setError('Files must be 50 MB or smaller.');
+    if (!file || progress !== null) return;
+    const problem = checkFile(file);
+    if (problem) return setError(problem);
+    setError(null);
+    setProgress(0);
     try {
-      studio.updateSide({ upload: await readArtwork(file) });
-      setError(null);
+      await studio.uploadArtwork(file, (p) => setProgress(Math.round(p)));
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setProgress(null);
     }
   };
 
@@ -75,10 +56,16 @@ export function UploadDropzone({ studio, compact = false }: { studio: Studio; co
         <span
           className={`grid shrink-0 place-items-center rounded-full border border-border-hairline bg-bg-surface ${compact ? 'size-9' : 'mb-1 size-8'}`}
         >
-          <Upload aria-hidden="true" className="size-4 text-text-primary" />
+          {progress === null ? (
+            <Upload aria-hidden="true" className="size-4 text-text-primary" />
+          ) : (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-guide-print-area" />
+          )}
         </span>
         <span className="flex flex-col gap-0.5">
-          <span className="text-[13px] font-semibold text-text-primary">Upload Artwork</span>
+          <span className="text-[13px] font-semibold text-text-primary">
+            {progress === null ? 'Upload Artwork' : `Uploading… ${progress}%`}
+          </span>
           <span id={hintId} className="text-[11px] text-text-secondary">
             PNG / SVG · up to 50 MB{compact ? ' · tap or drop' : ''}
           </span>
@@ -88,6 +75,7 @@ export function UploadDropzone({ studio, compact = false }: { studio: Studio; co
           type="file"
           accept=".png,.svg,image/png,image/svg+xml"
           aria-describedby={hintId}
+          disabled={progress !== null}
           className="sr-only"
           onChange={(e) => {
             void handleFile(e.target.files?.[0]);
@@ -95,6 +83,9 @@ export function UploadDropzone({ studio, compact = false }: { studio: Studio; co
           }}
         />
       </label>
+      <span role="status" className="sr-only">
+        {progress !== null ? `Uploading ${progress}%` : ''}
+      </span>
       <p role="alert" className="text-xs text-text-primary empty:hidden">
         {error}
       </p>
@@ -128,7 +119,7 @@ export function PresetPicker({ studio, columns }: { studio: Studio; columns: 2 |
     <div className="flex flex-col gap-3">
       <SectionLabel as="h3">Preset graphics</SectionLabel>
       <ul className={`grid gap-2.5 ${columns === 4 ? 'grid-cols-4' : 'grid-cols-2 gap-3'}`}>
-        {PRESET_ARTWORKS.map((preset) => {
+        {studio.catalog.presets.map((preset) => {
           const active = !design.upload && preset.id === design.presetId;
           return (
             <li key={preset.id}>
@@ -166,7 +157,7 @@ export function ColorPicker({ studio, showFabric = false }: { studio: Studio; sh
         label="Garment color"
         value={studio.colorway.id}
         onChange={studio.setColorId}
-        options={GARMENT_COLORWAYS.map((c) => ({ value: c.id, label: c.name }))}
+        options={studio.catalog.colorways.map((c) => ({ value: c.id, label: c.name }))}
         className="flex flex-wrap gap-2.5 max-md:gap-3.5"
         optionClassName={(checked) =>
           `rounded-full p-[3px] transition-shadow ${checked ? 'bg-bg-surface ring-2 ring-accent-primary' : ''}`
@@ -175,13 +166,13 @@ export function ColorPicker({ studio, showFabric = false }: { studio: Studio; sh
           <span
             aria-hidden="true"
             className="block size-7 rounded-full border border-border-hairline max-md:size-8"
-            style={{ backgroundColor: `var(--color-garment-${o.value})` }}
+            style={{ backgroundColor: `var(--color-garment-${o.value}, ${studio.catalog.colorways.find((c) => c.id === o.value)?.hex})` }}
           />
         )}
       />
       {showFabric && (
         <p className="text-xs text-text-secondary">
-          {GARMENT.fabric} · {GARMENT.weightGsm} GSM · {GARMENT.method} print
+          {studio.garment.fabric} · {studio.garment.weightGsm} GSM · {studio.garment.method} print
         </p>
       )}
     </section>
@@ -260,9 +251,38 @@ export function SpecList({ studio, layout = 'list' }: { studio: Studio; layout?:
 }
 
 export function ExportButton({ studio, className = '' }: { studio: Studio; className?: string }) {
+  const busy = studio.busy === 'export';
   return (
-    <Button onClick={studio.exportSpec} className={className}>
-      <Download aria-hidden="true" className="size-4" /> Export Print Spec
+    <Button onClick={studio.exportSpec} disabled={busy} aria-busy={busy} className={className}>
+      {busy ? (
+        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+      ) : (
+        <Download aria-hidden="true" className="size-4" />
+      )}
+      Export Print Spec
+    </Button>
+  );
+}
+
+export function SaveButton({ studio, className = '', compact = false }: { studio: Studio; className?: string; compact?: boolean }) {
+  const busy = studio.busy === 'save';
+  const saved = !studio.dirty;
+  return (
+    <Button
+      variant="secondary"
+      onClick={() => void studio.saveDesign()}
+      disabled={busy || saved}
+      aria-busy={busy}
+      className={className}
+    >
+      {busy ? (
+        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+      ) : saved ? (
+        <Check aria-hidden="true" className="size-4 text-status-success" />
+      ) : (
+        <Save aria-hidden="true" className="size-4" />
+      )}
+      {compact ? (saved ? 'Saved' : 'Save') : saved ? 'Saved' : studio.current ? 'Save changes' : 'Save design'}
     </Button>
   );
 }

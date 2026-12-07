@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Download, X } from 'lucide-react';
-import { GARMENT, PRINT_AREA_IN } from '../../data/studioPresets';
-import { formatMm } from '../../lib/printMath';
-import type { GarmentColorway, PresetArtwork, PrintReadiness, PrintSide, SideDesign } from '../../types/studio';
+import { formatMm } from '../../../shared/printMath';
+import type { Garment, GarmentColorway, PresetArtwork, PrintReadiness, PrintSide, SideDesign } from '../../../shared/types';
 import { GarmentCanvas } from './GarmentCanvas';
 import { Button, StatusPill } from './controls';
 
@@ -10,6 +9,7 @@ interface MockupPreviewModalProps {
   open: boolean;
   onClose: () => void;
   onExport: () => void;
+  garment: Garment;
   colorway: GarmentColorway;
   side: PrintSide;
   design: SideDesign;
@@ -22,6 +22,7 @@ export function MockupPreviewModal({
   open,
   onClose,
   onExport,
+  garment,
   colorway,
   side,
   design,
@@ -38,10 +39,10 @@ export function MockupPreviewModal({
   }, [open]);
 
   const details: [string, string][] = [
-    ['Garment', GARMENT.name],
+    ['Garment', garment.name],
     ['Colorway', colorway.name],
     ['Placement', `${side} · ${design.placement.scale}% · ${formatMm(design.placement.offsetY)} vertical`],
-    ['Print area', `${PRINT_AREA_IN.width}" × ${PRINT_AREA_IN.height}"`],
+    ['Print area', `${garment.printAreaIn.width}" × ${garment.printAreaIn.height}"`],
     ['Artwork', design.upload ? design.upload.fileName : `${preset.name} · ${preset.dimensions}`],
   ];
 
@@ -61,7 +62,7 @@ export function MockupPreviewModal({
               Mockup Preview
             </h2>
             <p id="mockup-subtitle" className="text-[13px] text-text-secondary max-md:sr-only">
-              {GARMENT.name} · {colorway.name} · {side}
+              {garment.name} · {colorway.name} · {side}
             </p>
           </div>
           <button
