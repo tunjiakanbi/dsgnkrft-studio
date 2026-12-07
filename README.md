@@ -2,6 +2,8 @@
 
 An apparel mockup customizer for the dsgnkrft print-on-demand shop. Pick a fabric colorway, place preset or uploaded artwork inside a 12" × 16" DTG safe-print area, check print readiness at 300 DPI, preview a clean mockup, and export a JSON print spec.
 
+![dsgnkrft Studio workspace: a vintage-black tee with the DSGN KRFT crest inside the dashed 12 × 16 in print area, preset graphics on the left and color, placement and print-spec controls on the right](docs/screenshot.png)
+
 This is the code half of the **dsgnkrft Studio — Design System & Prototype** Figma file. The Figma variables, components and screens map one-to-one to the tokens and components here.
 
 ## Stack
