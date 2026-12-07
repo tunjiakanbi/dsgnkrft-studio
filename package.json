@@ -36,5 +36,8 @@
   "description": "dsgnkrft Studio: apparel mockup customizer with React, TypeScript, Tailwind v4 and a Postgres + Vercel Blob API on Vercel",
   "engines": {
     "node": ">=22.18"
+  },
+  "allowScripts": {
+    "fsevents@2.3.3": true
   }
 }
