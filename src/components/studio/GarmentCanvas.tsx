@@ -73,7 +73,7 @@ export function GarmentCanvas({
       >
         {showPrintGuides && (
           <>
-            <span className="absolute top-1.5 left-2 text-[10px] font-medium text-guide-print-area" aria-hidden="true">
+            <span className="absolute top-1.5 left-2 rounded-[3px] bg-bg-surface/90 px-1 py-px text-[10px] font-medium text-guide-print-area" aria-hidden="true">
               12" × 16" · 300 DPI
             </span>
             {['-top-1 -left-1', '-top-1 -right-1', '-bottom-1 -left-1', '-bottom-1 -right-1'].map((pos) => (
