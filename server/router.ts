@@ -83,8 +83,10 @@ export async function handle(request: Request, service: StudioService, options: 
   // Reuse the visitor's session ID, or start a new one.
   const cookieId = readCookie(request, SESSION_COOKIE);
   const sessionId = options.sessionId ?? (cookieId && SESSION_ID.test(cookieId) ? cookieId : crypto.randomUUID());
+  // Sent on every sandbox response, so the cookie's 14 days count from the latest visit,
+  // matching how long the server keeps an unvisited sandbox.
   const setCookie: HeadersInit =
-    options.sessionId || sessionId === cookieId
+    options.sessionId
       ? {}
       : {
           'set-cookie': `${SESSION_COOKIE}=${sessionId}; Path=/; Max-Age=${SANDBOX_TTL_MS / 1000}; HttpOnly; SameSite=Lax${

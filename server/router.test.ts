@@ -79,6 +79,14 @@ for (const [kind, makeStore] of Object.entries(stores)) {
       expect(jobs[0]).toMatchObject({ status: 'ready', printReady: true, designName: 'Crest Tee · Vintage Black' });
     });
 
+    it('renews the cookie on each visit so active sandboxes are not dropped', async () => {
+      await call('GET', 'designs');
+      const first = cookie;
+      const again = await call('GET', 'designs');
+      expect(again.response.headers.get('set-cookie')).toContain(`${first}; Path=/; Max-Age=1209600`);
+      expect(cookie).toBe(first);
+    });
+
     it('keeps visitors apart', async () => {
       const created = (await call<SavedDesign>('POST', 'designs', sampleDesign())).data;
       const first = cookie;

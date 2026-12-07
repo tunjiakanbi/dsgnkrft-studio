@@ -2,6 +2,8 @@
 
 An apparel mockup customizer for the dsgnkrft print-on-demand shop. Pick a fabric colorway, place preset or uploaded artwork inside a 12" × 16" DTG safe-print area, check print readiness at 300 DPI, save designs, and send print specs to a production queue. It runs on a small API backed by Neon Postgres and Vercel Blob.
 
+**Live:** [dsgnkrft-studio.vercel.app](https://dsgnkrft-studio.vercel.app)
+
 ![dsgnkrft Studio workspace: a vintage-black tee with the DSGN KRFT crest inside the dashed 12 × 16 in print area, preset graphics on the left and color, placement and print-spec controls on the right](docs/screenshot.png)
 
 | Mockup Preview | Back print on Terracotta |
@@ -38,20 +40,25 @@ No setup is needed locally: without a database or Blob token, the API keeps each
 ## Deploying to Vercel
 
 1. Import the repository in Vercel. The Vite preset is detected; no build settings are needed.
-2. In the project's **Storage** tab, add **Neon** (Postgres). It sets `DATABASE_URL`.
-3. In the same tab, add **Blob**. It sets `BLOB_READ_WRITE_TOKEN`.
+2. In the project's **Storage** tab, choose **Create Database → Neon** (the free plan is enough):
+   - Create a **new** database for this project rather than connecting one another app uses. Table names such as `sessions` would clash.
+   - Under **Custom Prefix**, enter `DATABASE`, so the connection string arrives as `DATABASE_URL`.
+   - Optional add-ons such as Managed Better Auth aren't used and can stay off.
+3. In the same tab, create a **Blob** store:
+   - Choose **Public** access. Uploaded artwork is shown by its Blob URL; each URL has a random suffix and nothing lists them.
+   - Tick **Add a read-write token env var**, which sets `BLOB_READ_WRITE_TOKEN`.
 4. Redeploy. On first use the API creates its tables and seeds the catalog. `GET /api/health` shows which stores are active:
 
 ```json
 { "ok": true, "store": "postgres", "files": "vercel-blob" }
 ```
 
-If either service is missing, that part falls back to memory, which works but resets now and then on Vercel.
+If either service is missing, that part falls back to memory, which works but resets now and then on Vercel. Neon's free tier pauses an idle database, so the first request after a quiet spell can take a second longer.
 
 ## Features
 
 - **Responsive layouts** matching page 04 of the Figma file: on mobile (under 768px), a bottom sheet with Color, Artwork, Placement and Specs tabs and a full-screen preview; on tablet (768–1023px), the stage on top with a two-column control panel; on desktop (1024px and up), three columns.
-- **Per-visitor sandbox:** each visitor gets a random ID in an HttpOnly cookie and only sees their own data. New sandboxes start with two sample designs and one print job, and are removed after 14 days without a visit.
+- **Per-visitor sandbox:** each visitor gets a random ID in an HttpOnly cookie and only sees their own data, with no sign-in. New sandboxes start with two sample designs and one print job. A visitor's designs, print jobs and uploaded files are deleted after 14 days without a visit (each visit restarts the clock); the app, catalog and database are unaffected, and a returning visitor simply gets a fresh sandbox. This keeps the free Neon and Blob tiers from filling up with abandoned data.
 - **My Designs:** save, open, rename, duplicate and delete designs. The header shows the design name and whether it has unsaved changes.
 - **Print queue:** Export Print Spec downloads the JSON and records a job. The server builds the spec from the saved design and the real pixel size of each upload. Jobs move Draft → Ready → Sent to print, and a job with print problems can't be marked ready.
 - **Uploads to Vercel Blob:** PNG and SVG up to 50 MB go straight from the browser to Blob storage, with progress. The API then checks the file's real type and dimensions by reading its first bytes rather than trusting the file name.
