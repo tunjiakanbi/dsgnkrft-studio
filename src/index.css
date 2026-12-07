@@ -1,0 +1,51 @@
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+/* Studio Tokens: mirrors the 18 color variables in the Figma file
+   (01_Tokens & Foundations → Studio Tokens collection).
+   `static` keeps every token as a CSS variable, since garment colors are
+   referenced as var(--color-garment-*) rather than as utility classes. */
+@theme static {
+  --color-bg-canvas: #f4f5f7;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #eef0f4;
+  --color-border-hairline: #e2e5ec;
+  --color-guide-print-area: #2563eb;
+  --color-guide-print-fill: rgba(37, 99, 235, 0.06);
+  --color-text-primary: #111827;
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #9ca3af;
+  --color-accent-primary: #111827;
+  --color-accent-hover: #374151;
+  --color-status-success: #059669;
+  --color-status-warning: #d97706;
+  --color-garment-vintage-black: #18181b;
+  --color-garment-off-white: #faf9f6;
+  --color-garment-heather-ash: #d1d5db;
+  --color-garment-forest-olive: #2f3e34;
+  --color-garment-terracotta: #b4533c;
+
+  --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-guide-print-area);
+    outline-offset: 2px;
+  }
+
+  input[type='range'] {
+    accent-color: var(--color-accent-primary);
+  }
+}
